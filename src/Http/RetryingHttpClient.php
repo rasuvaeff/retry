@@ -286,18 +286,32 @@ final readonly class RetryingHttpClient implements ClientInterface
 
     private function retryAfterDelayMs(int $retryAfterMs, int $attempt): int
     {
-        $delayMs = $retryAfterMs;
+        $delayMs = $this->boundRetryAfterMs($retryAfterMs);
         if ($this->retryAfterJitter instanceof JitterInterface) {
             // Jitter implementations shrink a delay; mirror the shrink upwards
             // so the server's value stays the minimum.
-            $spreadMs = max(0, $retryAfterMs - $this->retryAfterJitter->apply(
-                delayMs: $retryAfterMs,
+            $spreadMs = max(0, $delayMs - $this->retryAfterJitter->apply(
+                delayMs: $delayMs,
                 attempt: $attempt,
                 randomizer: $this->policy->randomizer(),
             ));
-            $delayMs = $retryAfterMs + min($spreadMs, \PHP_INT_MAX - $retryAfterMs);
+            $delayMs += min($spreadMs, \PHP_INT_MAX - $delayMs);
         }
 
+        return $this->boundRetryAfterMs($delayMs);
+    }
+
+    /**
+     * Bounds a server-provided delay by `maxRetryAfterMs` (5 minutes by
+     * default): a hostile `Retry-After` header cannot push the sleep past the
+     * cap. `null` deliberately opts out of the cap - the caller then accepts
+     * unbounded server-provided delays - so the escape models the default
+     * boundary, not the opt-out.
+     *
+     * @psalm-taint-escape input
+     */
+    private function boundRetryAfterMs(int $delayMs): int
+    {
         if ($this->maxRetryAfterMs === null) {
             return $delayMs;
         }
