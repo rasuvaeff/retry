@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 — 2026-12-27
+
+- **Changed:** `rasuvaeff/context` ^0.5 or ^1.0. Versions before 0.5 are no longer
+  allowed; with them Composer keeps the previous release of this package.
+
 ## 1.7.3 — 2026-11-27
 
 - Docs: the agent skill and `llms.txt` say `retryIf()` widens the retried set (a true predicate retries even an `\Error`) and `stopIf()` vetoes first; "layer on top" read as narrowing.
